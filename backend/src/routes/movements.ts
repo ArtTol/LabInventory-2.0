@@ -337,6 +337,7 @@ router.post("/adjustment", requireRole("Admin", "Chemist"), async (req, res) => 
    $6::integer
  )
  RETURNING id, movement_datetime`,
+      [
         parsedLotId,
         adjustment,
         reason.trim(),
