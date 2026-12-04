@@ -259,8 +259,9 @@ function Use() {
       const result = await api.post<WriteOffResponse>(
         "/movements/write-off",
         {
-          lotId: Number(selectedLot.id),
+                   lotId: Number(selectedLot.id),
           quantity: amount,
+          movementDate: writeOffDate,
           reason,
           reference: reference.trim(),
           notes: notes.trim(),
