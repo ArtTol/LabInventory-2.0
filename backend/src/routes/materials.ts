@@ -187,7 +187,7 @@ router.put("/:id", requireRole("Admin"), async (req, res) => {
       `UPDATE materials SET
         name = $1,
         material_code = $2,
-        material_type = $3
+        material_type = $3,
                 unit = $4,
         manufacturer = $5,
         catalog_number = $6,
