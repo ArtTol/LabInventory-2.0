@@ -168,6 +168,7 @@ router.post("/write-off", requireRole("Admin", "Chemist"), async (req, res) => {
    $5::integer
  )
  RETURNING id, movement_datetime`,
+      [
   parsedLotId,
   -parsedQuantity,
   reason.trim(),
