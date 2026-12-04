@@ -478,6 +478,17 @@ function Use() {
 
               <div className="use-form-grid">
                 <label className="use-field">
+  <span>Write-off Date *</span>
+  <input
+    type="date"
+    value={writeOffDate}
+    max={today}
+    onChange={(event) => setWriteOffDate(event.target.value)}
+    required
+    disabled={submitting}
+  />
+</label>
+                <label className="use-field">
                   <span>Reason *</span>
                   <select
                     value={reason}
