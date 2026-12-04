@@ -43,6 +43,36 @@ router.post("/write-off", requireRole("Admin", "Chemist"), async (req, res) => {
 
   const parsedLotId = Number(lotId);
   const parsedQuantity = Number(quantity);
+    const parsedMovementDate =
+    movementDate === undefined ? null : String(movementDate);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const isAdmin = req.session.user?.role === "Admin";
+
+  if (parsedMovementDate !== null) {
+    const dateParts = parsedMovementDate.split("-").map(Number);
+    const isValidDate =
+      /^\d{4}-\d{2}-\d{2}$/.test(parsedMovementDate) &&
+      dateParts.length === 3 &&
+      dateParts[0] >= 1000 &&
+      dateParts[1] >= 1 &&
+      dateParts[1] <= 12 &&
+      dateParts[2] >= 1 &&
+      dateParts[2] <=
+        new Date(Date.UTC(dateParts[0], dateParts[1], 0)).getUTCDate();
+
+    if (!isValidDate || parsedMovementDate > today) {
+      res.status(400).json({ message: "Invalid write-off date" });
+      return;
+    }
+
+    if (!isAdmin && parsedMovementDate !== today) {
+      res.status(403).json({
+        message: "Only Admin can enter historical write-off dates",
+      });
+      return;
+    }
+  }
 
   if (
     !Number.isInteger(parsedLotId) ||
