@@ -165,6 +165,7 @@ router.post("/write-off", requireRole("Admin", "Chemist"), async (req, res) => {
   reference?.trim() || null,
   lot.material_id,
   req.session.user?.id ?? null,
+  parsedMovementDate,
 ]
     );
 
