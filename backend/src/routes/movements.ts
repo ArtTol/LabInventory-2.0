@@ -39,7 +39,7 @@ router.get("/", requireAuth, async (_req, res) => {
   
 // POST /api/movements/write-off
 router.post("/write-off", requireRole("Admin", "Chemist"), async (req, res) => {
-  const { lotId, quantity, reason, reference, notes } = req.body;
+  const { lotId, quantity, reason, reference, notes, movementDate } = req.body;
 
   const parsedLotId = Number(lotId);
   const parsedQuantity = Number(quantity);
