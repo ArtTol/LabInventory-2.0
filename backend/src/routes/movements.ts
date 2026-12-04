@@ -317,28 +317,25 @@ router.post("/adjustment", requireRole("Admin", "Chemist"), async (req, res) => 
     );
 
     const movementResult = await client.query(
-           `INSERT INTO movements (
-         lot_id,
-         movement_type,
-         movement_datetime,
-         quantity_signed,
-         reason,
-         user_id,
-         reference,
-         material_id
-       )
-       VALUES (
-         $1::integer,
-         'WRITE_OFF',
-         COALESCE($7::date, CURRENT_DATE),
-         $2::real,
-         $3::text,
-         $6::integer,
-         $4::text,
-         $5::integer
-       )
-       RETURNING id, movement_datetime`,
-      [
+          `INSERT INTO movements (
+   lot_id,
+   movement_type,
+   quantity_signed,
+   reason,
+   user_id,
+   reference,
+   material_id
+ )
+ VALUES (
+   $1::integer,
+   'ADJUSTMENT',
+   $2::real,
+   $3::text,
+   $4::integer,
+   $5::text,
+   $6::integer
+ )
+ RETURNING id, movement_datetime`,
         parsedLotId,
         adjustment,
         reason.trim(),
