@@ -312,6 +312,7 @@ function Use() {
     setMaterialId(materials[0]?.id || "");
     setLotId("");
     setQuantity("");
+    setWriteOffDate(todayString());
     setReason("Laboratory analysis");
     setReference("");
     setNotes("");
