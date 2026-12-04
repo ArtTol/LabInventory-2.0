@@ -104,6 +104,7 @@ function Use() {
   const [materialId, setMaterialId] = useState("");
   const [lotId, setLotId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [writeOffDate, setWriteOffDate] = useState(todayString());
   const [reason, setReason] = useState("Laboratory analysis");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
