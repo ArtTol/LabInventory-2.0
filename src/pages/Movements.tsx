@@ -10,6 +10,7 @@ import {
   Filter,
   ClipboardList,
   X,
+  FileText,
 } from "lucide-react";
 import { api } from "../services/api";
 type LotApi = {
@@ -20,6 +21,8 @@ type LotApi = {
   unit: string;
   status: string;
 };
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type MovementType = "Receipt" | "Write-off" | "Adjustment";
 
@@ -209,6 +212,106 @@ const [adjustmentLoading, setAdjustmentLoading] = useState(false);
     link.click();
     URL.revokeObjectURL(url);
   }
+  function exportPDF() {
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const today = new Date().toLocaleDateString("en-GB");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("LAB INVENTORY", 14, 18);
+
+  doc.setFontSize(12);
+  doc.text("MOVEMENT HISTORY REPORT", 14, 26);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(`Generated: ${today}`, 14, 34);
+  doc.text(`Total transactions: ${filteredMovements.length}`, 14, 40);
+  doc.text(
+    `Receipts: ${filteredMovements.filter((m) => m.type === "Receipt").length}`,
+    14,
+    46
+  );
+  doc.text(
+    `Write-offs: ${filteredMovements.filter((m) => m.type === "Write-off").length}`,
+    14,
+    52
+  );
+  doc.text(
+    `Adjustments: ${filteredMovements.filter((m) => m.type === "Adjustment").length}`,
+    14,
+    58
+  );
+
+  autoTable(doc, {
+    startY: 65,
+    head: [[
+      "Movement ID",
+      "Date",
+      "Material",
+      "Lot Number",
+      "Type",
+      "Quantity",
+      "Reason",
+      "Reference",
+      "User",
+    ]],
+    body: filteredMovements.map((movement) => [
+      movement.id,
+      new Date(movement.date).toLocaleString("en-GB"),
+      movement.material,
+      movement.lotNumber,
+      movement.type,
+      formatQuantity(movement.quantity, movement.unit),
+      movement.reason,
+      movement.reference,
+      movement.user,
+    ]),
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: 7,
+      cellPadding: 2.5,
+      overflow: "linebreak",
+    },
+    headStyles: {
+      fillColor: [37, 55, 85],
+      textColor: 255,
+      fontStyle: "bold",
+    },
+    alternateRowStyles: {
+      fillColor: [245, 247, 250],
+    },
+    margin: {
+      top: 15,
+      right: 14,
+      bottom: 15,
+      left: 14,
+    },
+  });
+
+  const pageCount = doc.getNumberOfPages();
+
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      `Page ${i} of ${pageCount}`,
+      doc.internal.pageSize.getWidth() - 14,
+      doc.internal.pageSize.getHeight() - 7,
+      { align: "right" }
+    );
+  }
+
+  doc.save("LabInventory_Movement_History.pdf");
+}
+
   async function handleAdjustmentSubmit() {
   const lotId = Number(adjustmentLotId);
   const quantity = Number(adjustmentQuantity);
@@ -310,6 +413,10 @@ const [adjustmentLoading, setAdjustmentLoading] = useState(false);
     <Download size={15} />
     Export CSV
   </button>
+  <button className="secondary-button" onClick={exportPDF}>
+  <FileText size={15} />
+  Export PDF
+</button>
 </div>
       </div>
 
