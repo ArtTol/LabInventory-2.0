@@ -4,10 +4,14 @@ import { useSearchParams } from "react-router-dom";
 import type { FormEvent } from "react";
 import {
   Plus, Search, Download, Filter, MoreHorizontal,
-  FlaskConical, Pencil, Power, X
+  FlaskConical, Pencil, Power, X, FileText
 } from "lucide-react";
 import { api } from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
+
 
 type Material = {
   id: number;
@@ -245,6 +249,100 @@ const isAdmin = user?.role === "Admin";
     link.click();
     URL.revokeObjectURL(url);
   }
+  const exportPDF = () => {
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const today = new Date().toLocaleDateString("en-GB");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("LAB INVENTORY", 14, 18);
+
+  doc.setFontSize(12);
+  doc.text("MATERIALS REPORT", 14, 26);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(`Generated: ${today}`, 14, 33);
+  doc.text(`Total materials: ${materials.length}`, 14, 39);
+  doc.text(
+    `Active: ${materials.filter((item) => item.active).length}`,
+    14,
+    45
+  );
+  doc.text(
+    `Inactive: ${materials.filter((item) => !item.active).length}`,
+    14,
+    51
+  );
+
+  autoTable(doc, {
+    startY: 58,
+    head: [[
+      "Material",
+      "Code",
+      "ID",
+      "Type",
+      "Unit",
+      "Manufacturer",
+      "Catalog Number",
+      "Min. Stock",
+      "Status",
+    ]],
+    body: materials.map((item) => [
+      item.name || "",
+      item.materialCode || "",
+      String(item.id),
+      item.type || "",
+      item.unit || "",
+      item.manufacturer || "",
+      item.catalogNumber || "",
+      item.minStock || "",
+      item.active ? "Active" : "Inactive",
+    ]),
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: 8,
+      cellPadding: 3,
+      overflow: "linebreak",
+    },
+    headStyles: {
+      fillColor: [37, 55, 85],
+      textColor: 255,
+      fontStyle: "bold",
+    },
+    alternateRowStyles: {
+      fillColor: [245, 247, 250],
+    },
+    margin: {
+      top: 15,
+      right: 14,
+      bottom: 15,
+      left: 14,
+    },
+  });
+
+  const pageCount = doc.getNumberOfPages();
+
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      `Page ${i} of ${pageCount}`,
+      doc.internal.pageSize.getWidth() - 14,
+      doc.internal.pageSize.getHeight() - 7,
+      { align: "right" }
+    );
+  }
+
+  doc.save("LabInventory_Materials_Report.pdf");
+};
 
   return (
     <div className="materials-page">
@@ -330,6 +428,14 @@ const isAdmin = user?.role === "Admin";
             Export
           </button>
         </div>
+        <button
+  type="button"
+  className="btn-secondary"
+  onClick={exportPDF}
+>
+  <FileText size={16} />
+  Export PDF
+</button>
 
         <div className="table-responsive">
           <table className="data-table">
