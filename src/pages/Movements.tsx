@@ -23,6 +23,7 @@ type LotApi = {
 };
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { registerPdfFonts } from "../utils/pdfFonts";
 
 type MovementType = "Receipt" | "Write-off" | "Adjustment";
 
@@ -212,23 +213,24 @@ const [adjustmentLoading, setAdjustmentLoading] = useState(false);
     link.click();
     URL.revokeObjectURL(url);
   }
-  function exportPDF() {
+  async function exportPDF() {
   const doc = new jsPDF({
     orientation: "landscape",
     unit: "mm",
     format: "a4",
   });
+  await registerPdfFonts(doc);
 
   const today = new Date().toLocaleDateString("en-GB");
 
-  doc.setFont("helvetica", "bold");
+  doc.setFont("NotoSans", "bold");
   doc.setFontSize(18);
   doc.text("LAB INVENTORY", 14, 18);
 
   doc.setFontSize(12);
   doc.text("MOVEMENT HISTORY REPORT", 14, 26);
 
-  doc.setFont("helvetica", "normal");
+  doc.setFont("NotoSans", "normal");
   doc.setFontSize(9);
   doc.text(`Generated: ${today}`, 14, 34);
   doc.text(`Total transactions: ${filteredMovements.length}`, 14, 40);
@@ -274,7 +276,7 @@ const [adjustmentLoading, setAdjustmentLoading] = useState(false);
     ]),
     theme: "grid",
     styles: {
-      font: "helvetica",
+  font: "NotoSans",
       fontSize: 7,
       cellPadding: 2.5,
       overflow: "linebreak",
@@ -300,7 +302,7 @@ const [adjustmentLoading, setAdjustmentLoading] = useState(false);
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
-    doc.setFont("helvetica", "normal");
+    doc.setFont("NotoSans", "normal");
     doc.text(
       `Page ${i} of ${pageCount}`,
       doc.internal.pageSize.getWidth() - 14,

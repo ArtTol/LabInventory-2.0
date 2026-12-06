@@ -10,6 +10,7 @@ import { api } from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { registerPdfFonts } from "../utils/pdfFonts";
 
 
 
@@ -249,23 +250,24 @@ const isAdmin = user?.role === "Admin";
     link.click();
     URL.revokeObjectURL(url);
   }
-  const exportPDF = () => {
+ const exportPDF = async () => {
   const doc = new jsPDF({
     orientation: "landscape",
     unit: "mm",
     format: "a4",
   });
+    await registerPdfFonts(doc);
 
   const today = new Date().toLocaleDateString("en-GB");
 
-  doc.setFont("helvetica", "bold");
+  doc.setFont("NotoSans", "bold");
   doc.setFontSize(18);
   doc.text("LAB INVENTORY", 14, 18);
 
   doc.setFontSize(12);
   doc.text("MATERIALS REPORT", 14, 26);
 
-  doc.setFont("helvetica", "normal");
+  doc.setFont("NotoSans", "normal");
   doc.setFontSize(9);
   doc.text(`Generated: ${today}`, 14, 33);
   doc.text(`Total materials: ${materials.length}`, 14, 39);
@@ -306,7 +308,7 @@ const isAdmin = user?.role === "Admin";
     ]),
     theme: "grid",
     styles: {
-      font: "helvetica",
+        font: "NotoSans",
       fontSize: 8,
       cellPadding: 3,
       overflow: "linebreak",
@@ -332,7 +334,7 @@ const isAdmin = user?.role === "Admin";
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
-    doc.setFont("helvetica", "normal");
+    doc.setFont("NotoSans", "normal");
     doc.text(
       `Page ${i} of ${pageCount}`,
       doc.internal.pageSize.getWidth() - 14,
