@@ -427,15 +427,12 @@ const isAdmin = user?.role === "Admin";
             <Download size={16} />
             Export
           </button>
-        </div>
-        <button
-  type="button"
-  className="btn-secondary"
-  onClick={exportPDF}
->
+          <button className="secondary-button" onClick={exportPDF}>
   <FileText size={16} />
   Export PDF
 </button>
+        </div>
+        
 
         <div className="table-responsive">
           <table className="data-table">
