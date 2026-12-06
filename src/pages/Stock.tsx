@@ -398,7 +398,7 @@ function Stock() {
 
           <button className="secondary-button" onClick={exportCSV}>
             <Download size={16} />
-            Export
+            Export CSV
           </button>
                     <button className="secondary-button" onClick={exportPDF}>
             <FileText size={16} />
