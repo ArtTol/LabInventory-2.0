@@ -14,6 +14,8 @@ type GlobalMaterial = {
   name: string;
   materialCode: string | null;
   catalogNumber: string | null;
+  minStock: number | string;
+  isActive: boolean;
 };
 
 type GlobalLot = {
@@ -22,6 +24,9 @@ type GlobalLot = {
   materialId: number;
   material: string;
   currentQuantity: number | string;
+  expiryDate: string;
+effectiveExpiryDate: string;
+status: string;
 };
 
 type GlobalMovement = {
@@ -30,6 +35,13 @@ type GlobalMovement = {
   lotNumber: string;
   reference: string | null;
   user: string;
+};
+type NotificationItem = {
+  id: string;
+  title: string;
+  description: string;
+  target: string;
+  severity: "critical" | "warning";
 };
 
 const navigation = [
@@ -69,13 +81,14 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMaterials, setSearchMaterials] = useState<GlobalMaterial[]>([]);
 const [searchLots, setSearchLots] = useState<GlobalLot[]>([]);
 const [searchMovements, setSearchMovements] = useState<GlobalMovement[]>([]);
 
 useEffect(() => {
-  if (!searchOpen) return;
+  
 
   async function loadSearchData() {
     try {
@@ -133,6 +146,93 @@ const filteredSearchMovements = useMemo(() => {
       (item.user || "").toLowerCase().includes(query)
   );
 }, [searchMovements, searchQuery]);
+
+const notifications = useMemo<NotificationItem[]>(() => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const result: NotificationItem[] = [];
+
+  searchLots.forEach((lot) => {
+    const quantity = Number(lot.currentQuantity) || 0;
+    const effectiveExpiryDate =
+  lot.effectiveExpiryDate || lot.expiryDate;
+
+const expiry = new Date(`${effectiveExpiryDate}T00:00:00`);
+    const daysLeft = Math.ceil(
+      (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    if (
+      lot.expiryDate &&
+      !Number.isNaN(expiry.getTime()) &&
+      daysLeft < 0 &&
+      quantity > 0
+    ) {
+      result.push({
+        id: `expired-${lot.id}`,
+        title: "Expired reagent",
+        description: `${lot.material} — lot ${lot.lotNumber}`,
+        target: `/lots?search=${encodeURIComponent(lot.lotNumber)}`,
+        severity: "critical",
+      });
+    } else if (
+      lot.expiryDate &&
+      !Number.isNaN(expiry.getTime()) &&
+      daysLeft >= 0 &&
+      daysLeft <= 30 &&
+      quantity > 0
+    ) {
+      result.push({
+        id: `expiring-${lot.id}`,
+        title: "Reagent expiring soon",
+        description: `${lot.material} — lot ${lot.lotNumber}, ${daysLeft} day(s) left`,
+        target: `/lots?search=${encodeURIComponent(lot.lotNumber)}`,
+        severity: "warning",
+      });
+    }
+  });
+
+  searchMaterials
+    .filter((material) => material.isActive)
+    .forEach((material) => {
+      const availableQuantity = searchLots
+        .filter(
+          (lot) =>
+            lot.materialId === material.id &&
+            lot.status === "ACTIVE"
+        )
+        .reduce(
+          (total, lot) => total + (Number(lot.currentQuantity) || 0),
+          0
+        );
+
+      const minimumStock = Number(material.minStock) || 0;
+
+      if (availableQuantity <= 0) {
+        result.push({
+          id: `out-of-stock-${material.id}`,
+          title: "Out of stock",
+          description: material.name,
+          target: `/materials?search=${encodeURIComponent(material.name)}`,
+          severity: "critical",
+        });
+      } else if (
+        minimumStock > 0 &&
+        availableQuantity <= minimumStock
+      ) {
+        result.push({
+          id: `low-stock-${material.id}`,
+          title: "Low stock",
+          description: `${material.name} — ${availableQuantity} available, minimum ${minimumStock}`,
+          target: `/materials?search=${encodeURIComponent(material.name)}`,
+          severity: "warning",
+        });
+      }
+    });
+
+  return result;
+}, [searchLots, searchMaterials]);
 
   const initials = (user?.fullName || user?.username || "U")
     .split(/\s+/)
@@ -305,10 +405,50 @@ const filteredSearchMovements = useMemo(() => {
 >
   <Search size={19} />
 </button>
-            <button className="icon-button notification" aria-label="Notifications">
-              <Bell size={19} />
-              <span />
-            </button>
+            <button
+  className="icon-button notification"
+  aria-label={`Notifications (${notifications.length})`}
+  onClick={() => setNotificationsOpen((open) => !open)}
+>
+  <Bell size={19} />
+  {notifications.length > 0 && <span />}
+</button>
+
+{notificationsOpen && (
+  <div className="notifications-dropdown">
+    <div className="notifications-header">
+      <strong>Notifications</strong>
+      <span>{notifications.length}</span>
+    </div>
+
+    {notifications.length === 0 ? (
+      <div className="notifications-empty">
+        No active notifications
+      </div>
+    ) : (
+      <div className="notifications-list">
+        {notifications.map((notification) => (
+          <button
+            key={notification.id}
+            type="button"
+            className={`notification-item ${notification.severity}`}
+            onClick={() => {
+              setNotificationsOpen(false);
+              navigate(notification.target);
+            }}
+          >
+            <span className="notification-item-title">
+              {notification.title}
+            </span>
+            <span className="notification-item-description">
+              {notification.description}
+            </span>
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+)}
             <div className="topbar-divider" />
             <button
               className="topbar-user"
