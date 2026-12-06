@@ -9,8 +9,12 @@ import {
   AlertTriangle,
   RefreshCw,
   X,
+  FileText,
 } from "lucide-react";
 import { api } from "../services/api";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { registerPdfFonts } from "../utils/pdfFonts";
 
 type LotApi = {
   id: number;
@@ -219,6 +223,77 @@ function Stock() {
     link.click();
     URL.revokeObjectURL(url);
   }
+    async function exportPDF() {
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4",
+    });
+
+    await registerPdfFonts(doc);
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const today = new Date().toLocaleDateString("en-GB");
+
+    doc.setFont("NotoSans", "bold");
+    doc.setFontSize(18);
+    doc.text("LabInventory - Stock Report", 14, 18);
+
+    doc.setFont("NotoSans", "normal");
+    doc.setFontSize(9);
+    doc.text(`Generated: ${today}`, 14, 25);
+    doc.text(`Total materials: ${filteredItems.length}`, 14, 31);
+
+    autoTable(doc, {
+      startY: 38,
+      head: [[
+        "Material ID",
+        "Material",
+        "Available Balance",
+        "Unit",
+        "Minimum Stock",
+        "Lots",
+        "Expired Lots",
+        "Status",
+      ]],
+      body: filteredItems.map((item) => [
+        item.id,
+        item.name,
+        item.quantity,
+        item.unit,
+        item.minStock,
+        item.lotCount,
+        item.expiredLots,
+        getStatusLabel(item.status),
+      ]),
+      theme: "grid",
+      styles: {
+        font: "NotoSans",
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        font: "NotoSans",
+        fontStyle: "bold",
+        fontSize: 8,
+      },
+      didDrawPage: () => {
+        const pageCount = doc.getNumberOfPages();
+
+        doc.setFont("NotoSans", "normal");
+        doc.setFontSize(8);
+        doc.text(
+          `Page ${doc.getCurrentPageInfo().pageNumber} of ${pageCount}`,
+          pageWidth - 14,
+          doc.internal.pageSize.getHeight() - 8,
+          { align: "right" }
+        );
+      },
+    });
+
+    doc.save("LabInventory_Stock_Report.pdf");
+  }
+
 
   return (
     <div className="stock-page">
@@ -324,6 +399,10 @@ function Stock() {
           <button className="secondary-button" onClick={exportCSV}>
             <Download size={16} />
             Export
+          </button>
+                    <button className="secondary-button" onClick={exportPDF}>
+            <FileText size={16} />
+            Export PDF
           </button>
         </div>
 
