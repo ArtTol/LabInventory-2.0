@@ -160,7 +160,7 @@ router.post("/write-off", requireRole("Admin", "Chemist"), async (req, res) => {
  VALUES (
    $1::integer,
    'WRITE_OFF',
-   COALESCE($7::date, CURRENT_DATE),
+   COALESCE($7::date, CURRENT_DATE)::timestamp AT TIME ZONE 'Europe/Kyiv',
    $2::real,
    $3::text,
    $6::integer,
