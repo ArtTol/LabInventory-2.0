@@ -11,6 +11,7 @@ import movementsRouter from "./routes/movements.js";
 import authRouter from "./routes/auth.js";
 import usersRouter from "./routes/users.js";
 import { requireRole } from "./middleware/auth.js";
+import adminRouter from "./routes/admin.js";
 
 dotenv.config({ path: "backend/.env" });
 
@@ -60,6 +61,7 @@ app.use("/api/lots", lotsRouter);
 app.use("/api/movements", movementsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/admin", adminRouter);
 
 // API health check
 app.get("/api/health", (_req, res) => {
