@@ -26,10 +26,12 @@ router.post("/reset-test-data", requireRole("Admin"), async (req, res) => {
     return;
   }
 
-  const client = await pool.connect();
+   const client = await pool.connect();
+  let transactionStarted = false;
 
   try {
     await client.query("BEGIN");
+    transactionStarted = true;
 
     // Serialize reset operations and prevent concurrent data changes.
     await client.query(
@@ -65,14 +67,17 @@ router.post("/reset-test-data", requireRole("Admin"), async (req, res) => {
       [Number(admin.id), admin.username]
     );
 
-    await client.query("COMMIT");
+        await client.query("COMMIT");
+    transactionStarted = false;
 
     res.status(200).json({
       status: "ok",
       message: "Test data reset successfully",
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+        if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
 
     console.error("Reset test data error:", error);
 
