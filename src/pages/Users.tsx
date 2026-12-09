@@ -355,6 +355,8 @@ async function handlePasswordReset(
     Add user
   </button>
 </div>
+</div>
+
       <div className="users-summary">
         <div className="users-summary-card">
           <div className="users-summary-icon blue">
