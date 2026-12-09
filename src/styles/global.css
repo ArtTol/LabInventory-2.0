@@ -3507,6 +3507,14 @@ font-weight: 400;
   grid-template-columns: 1fr 1fr;
   gap: 15px;
 }
+.users-modal-fields > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #526074;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
 
 .users-field {
   display: flex;
