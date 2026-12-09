@@ -407,7 +407,7 @@ async function handlePasswordReset(
         </div>
       )}
 
-      {error && !modalOpen && (
+      {error && !modalOpen && !resetModalOpen && (
         <div className="users-feedback error">
           <UserX size={16} />
           {error}
