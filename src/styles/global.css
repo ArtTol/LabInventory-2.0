@@ -3104,6 +3104,38 @@ font-weight: 400;
 .users-add-button:hover {
   background: #2854d5;
 }
+.users-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.users-reset-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid #d97757;
+  border-radius: 7px;
+  background: #fff;
+  color: #c05b3c;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.users-reset-button:hover {
+  background: #fff4ef;
+}
+
+@media (max-width: 600px) {
+  .users-heading-actions {
+    flex-wrap: wrap;
+  }
+}
 
 .users-summary {
   display: grid;
