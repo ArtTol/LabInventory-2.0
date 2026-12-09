@@ -9,6 +9,7 @@ import {
   UserX,
   ShieldCheck,
   Users as UsersIcon,
+  RotateCcw,
   X,
 } from "lucide-react";
 
@@ -45,6 +46,9 @@ function Users() {
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
 const [newPassword, setNewPassword] = useState("");
 const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+    const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetConfirmation, setResetConfirmation] = useState("");
+  const [resetSubmitting, setResetSubmitting] = useState(false);
 
   async function loadUsers() {
     try {
@@ -296,6 +300,34 @@ async function handlePasswordReset(
     setPasswordSubmitting(false);
   }
 }
+  async function handleResetTestData() {
+  if (resetConfirmation !== "RESET TEST DATA") {
+    setError("Please enter the exact confirmation phrase.");
+    return;
+  }
+
+  setResetSubmitting(true);
+  setError("");
+  setSuccess("");
+
+  try {
+    await api.post("/admin/reset-test-data", {
+      confirmation: resetConfirmation,
+    });
+
+    setResetModalOpen(false);
+    setResetConfirmation("");
+    setSuccess("Test data reset successfully.");
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Failed to reset test data."
+    );
+  } finally {
+    setResetSubmitting(false);
+  }
+}
   return (
     <div className="users-page">
       <div className="page-heading">
@@ -304,12 +336,25 @@ async function handlePasswordReset(
           <p>Manage user accounts, roles and access status.</p>
         </div>
 
-        <button className="users-add-button" onClick={openAddModal}>
-          <UserPlus size={16} />
-          Add user
-        </button>
-      </div>
+       <div className="users-heading-actions">
+  <button
+    className="users-reset-button"
+    type="button"
+    onClick={() => {
+      setError("");
+      setResetConfirmation("");
+      setResetModalOpen(true);
+    }}
+  >
+    <RotateCcw size={16} />
+    Reset Test Data
+  </button>
 
+  <button className="users-add-button" onClick={openAddModal}>
+    <UserPlus size={16} />
+    Add user
+  </button>
+</div>
       <div className="users-summary">
         <div className="users-summary-card">
           <div className="users-summary-icon blue">
@@ -733,6 +778,104 @@ async function handlePasswordReset(
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+              {resetModalOpen && (
+        <div
+          className="users-modal-overlay"
+          onClick={() => {
+            if (!resetSubmitting) {
+              setResetModalOpen(false);
+              setResetConfirmation("");
+              setError("");
+            }
+          }}
+        >
+          <div
+            className="users-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="users-modal-heading">
+              <div>
+                <h2>Reset Test Data</h2>
+                <p>
+                  This action will permanently delete all test data.
+                </p>
+              </div>
+
+              <button
+                className="users-modal-close"
+                type="button"
+                aria-label="Close"
+                disabled={resetSubmitting}
+                onClick={() => {
+                  setResetModalOpen(false);
+                  setResetConfirmation("");
+                  setError("");
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="users-modal-fields">
+              <p>
+                The following data will be cleared:
+                materials, lots, movements and previous audit history.
+              </p>
+
+              <p>
+                All user accounts, passwords and authentication settings
+                will be preserved.
+              </p>
+
+              <label className="users-field">
+                <span>Type RESET TEST DATA to confirm *</span>
+                <input
+                  value={resetConfirmation}
+                  onChange={(event) =>
+                    setResetConfirmation(event.target.value)
+                  }
+                  placeholder="RESET TEST DATA"
+                  autoComplete="off"
+                />
+              </label>
+            </div>
+
+            {error && (
+              <div className="users-feedback error">
+                <UserX size={15} />
+                {error}
+              </div>
+            )}
+
+            <div className="users-modal-actions">
+              <button
+                type="button"
+                className="users-cancel-button"
+                disabled={resetSubmitting}
+                onClick={() => {
+                  setResetModalOpen(false);
+                  setResetConfirmation("");
+                  setError("");
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="users-save-button"
+                disabled={
+                  resetConfirmation !== "RESET TEST DATA" ||
+                  resetSubmitting
+                }
+                onClick={handleResetTestData}
+              >
+                {resetSubmitting ? "Resetting..." : "Reset Test Data"}
+              </button>
+            </div>
           </div>
         </div>
       )}
