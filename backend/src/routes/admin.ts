@@ -57,7 +57,7 @@ router.post("/reset-test-data", requireRole("Admin"), async (req, res) => {
         details
       )
       VALUES (
-        CURRENT_DATE,
+        NOW(),
         $1,
         $2,
         'RESET_TEST_DATA',
