@@ -98,7 +98,15 @@ function AuditTrail() {
 
           return {
             id: String(item.id),
-            date: new Date(item.eventDate).toLocaleString(),
+            date: new Date(item.eventDate).toLocaleString("uk-UA", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+}),
             user: item.username || "—",
             action: item.action,
             entity: item.entityType
