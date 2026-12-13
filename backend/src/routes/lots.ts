@@ -429,4 +429,68 @@ FROM lots
     client.release();
   }
 });
+
+// GET /api/lots/:id/history
+router.get("/:id/history", requireAuth, async (req, res) => {
+  const lotId = Number(req.params.id);
+
+  if (!Number.isInteger(lotId) || lotId <= 0) {
+    res.status(400).json({ message: "Invalid lot ID" });
+    return;
+  }
+
+  try {
+    const lotResult = await pool.query(
+      `SELECT id
+       FROM lots
+       WHERE id = $1`,
+      [lotId]
+    );
+
+    if (lotResult.rowCount === 0) {
+      res.status(404).json({ message: "Lot not found" });
+      return;
+    }
+
+    const result = await pool.query(
+      `SELECT
+         mv.id,
+         mv.movement_datetime AS "movementDate",
+         mv.movement_type AS "movementType",
+         mv.quantity_signed AS quantity,
+         m.unit,
+         mv.reason,
+         mv.reference,
+         COALESCE(u.username, '—') AS "user",
+         audit.details
+       FROM movements mv
+       JOIN materials m ON m.id = mv.material_id
+       LEFT JOIN users u ON u.id = mv.user_id
+       LEFT JOIN LATERAL (
+         SELECT at.details
+         FROM audit_trail at
+         WHERE at.record_id = mv.lot_id::text
+           AND at.entity_type = 'LOT'
+           AND at.action = mv.movement_type
+         ORDER BY
+           ABS(EXTRACT(
+             EPOCH FROM (at.event_datetime - mv.movement_datetime)
+           )),
+           at.id DESC
+         LIMIT 1
+       ) audit ON TRUE
+       WHERE mv.lot_id = $1
+       ORDER BY mv.movement_datetime DESC, mv.id DESC`,
+      [lotId]
+    );
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Get lot history error:", error);
+    res.status(500).json({
+      message: "Failed to retrieve lot history",
+    });
+  }
+});
+
 export default router;

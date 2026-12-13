@@ -41,6 +41,19 @@ type LotApi = {
   status: string;
 };
 
+type LotHistoryApi = {
+  id: number;
+  movementDate: string;
+  movementType: string;
+  quantity: number | string;
+  unit: string;
+  reason: string | null;
+  reference: string | null;
+  user: string;
+  details: string | null;
+};
+
+
 type MaterialApi = {
   id: number;
   name: string;
@@ -103,7 +116,10 @@ const isAdmin = user?.role === "Admin";
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedLot, setSelectedLot] = useState<Lot | null>(null);
   const [viewLot, setViewLot] = useState<Lot | null>(null);
-  const [form, setForm] = useState<LotForm>(emptyForm);
+const [lotHistory, setLotHistory] = useState<LotHistoryApi[]>([]);
+const [historyLoading, setHistoryLoading] = useState(false);
+const [historyError, setHistoryError] = useState("");
+const [form, setForm] = useState<LotForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -129,9 +145,11 @@ const isAdmin = user?.role === "Admin";
     }
   }
 
+ 
   useEffect(() => {
     loadData();
   }, []);
+
   useEffect(() => {
     const query = searchParams.get("search");
 
@@ -139,6 +157,52 @@ const isAdmin = user?.role === "Admin";
       setSearch(query);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!viewLot) {
+      setLotHistory([]);
+      setHistoryError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadLotHistory() {
+      setHistoryLoading(true);
+      setHistoryError("");
+
+      try {
+        const result = await api.get<LotHistoryApi[]>(
+          `/lots/${viewLot!.id}/history`
+        );
+
+        if (!cancelled) {
+          setLotHistory(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setHistoryError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load lot history."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setHistoryLoading(false);
+        }
+      }
+    }
+
+    loadLotHistory();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewLot]);
+
+ 
+
   const selectedMaterial = materials.find(
     (item) => String(item.id) === form.materialId
   );
@@ -730,6 +794,57 @@ const isAdmin = user?.role === "Admin";
               </div>
             </div>
 
+<div className="lot-history-section">
+  <h3>Movement history</h3>
+
+  {historyLoading ? (
+    <p>Loading movement history...</p>
+  ) : historyError ? (
+    <div className="error-message">{historyError}</div>
+  ) : lotHistory.length === 0 ? (
+    <p>No movement history found.</p>
+  ) : (
+    <div className="table-responsive">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Quantity</th>
+            <th>Reason</th>
+            <th>Reference</th>
+            <th>Notes</th>
+            <th>User</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lotHistory.map((item) => {
+            const notesMatch = item.details?.match(/notes:\s*(.*)/i);
+            const notes = notesMatch?.[1]?.trim() || "—";
+
+            return (
+              <tr key={item.id}>
+                <td>
+                  {new Date(item.movementDate).toLocaleString("en-GB")}
+                </td>
+                <td>{item.movementType.replace(/_/g, " ")}</td>
+                <td>
+                  {Number(item.quantity).toLocaleString()} {item.unit}
+                </td>
+                <td>{item.reason || "—"}</td>
+                <td>{item.reference || "—"}</td>
+                <td>{notes}</td>
+                <td>{item.user}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  )}
+</div>
+
+
             <div className="modal-actions">
               <button
                 className="secondary-button"
@@ -753,6 +868,7 @@ const isAdmin = user?.role === "Admin";
         </div>
       )}
     </div>
+
   );
 }
 
