@@ -415,6 +415,125 @@ const [form, setForm] = useState<LotForm>(emptyForm);
 
     doc.save("LabInventory_Lots_Report.pdf");
   };
+  
+  const exportLotPDF = async () => {
+    if (!viewLot || historyLoading) return;
+
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4",
+    });
+
+    await registerPdfFonts(doc);
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const today = new Date().toLocaleDateString("en-GB");
+
+    doc.setFont("NotoSans", "bold");
+    doc.setFontSize(18);
+    doc.text("LabInventory - Lot Details", 14, 18);
+
+    doc.setFont("NotoSans", "normal");
+    doc.setFontSize(9);
+    doc.text(`Generated: ${today}`, 14, 25);
+
+    doc.setFont("NotoSans", "bold");
+    doc.setFontSize(12);
+    doc.text("Lot Information", 14, 37);
+
+    autoTable(doc, {
+      startY: 42,
+      head: [["Field", "Value", "Field", "Value"]],
+      body: [
+        ["Lot ID", viewLot.id, "Lot Number", viewLot.lotNumber],
+        ["Material", viewLot.material, "Status", viewLot.status],
+        ["Received Date", viewLot.receivedDate, "Expiry Date", viewLot.expiryDate],
+        ["Initial Quantity", `${viewLot.initialQuantity} ${viewLot.unit}`, "Current Quantity", `${viewLot.currentQuantity} ${viewLot.unit}`],
+        ["Storage", viewLot.storage || "Not specified", "", ""],
+      ],
+      theme: "grid",
+      styles: {
+        font: "NotoSans",
+        fontSize: 8,
+        cellPadding: 3,
+      },
+      headStyles: {
+        font: "NotoSans",
+        fontStyle: "bold",
+      },
+    });
+
+    const finalY = (doc as any).lastAutoTable.finalY + 12;
+
+    doc.setFont("NotoSans", "bold");
+    doc.setFontSize(12);
+    doc.text("Movement History", 14, finalY);
+
+    autoTable(doc, {
+      startY: finalY + 5,
+      head: [[
+        "Date",
+        "Type",
+        "Quantity",
+        "Reason",
+        "Reference",
+        "Notes",
+        "User",
+      ]],
+      body: lotHistory.length > 0
+        ? lotHistory.map((item) => {
+            const notesMatch = item.details?.match(/notes:\s*(.*)/i);
+
+            return [
+              new Date(item.movementDate).toLocaleString("en-GB"),
+              item.movementType.replace(/_/g, " "),
+              `${Number(item.quantity).toLocaleString()} ${item.unit}`,
+              item.reason || "—",
+              item.reference || "—",
+              notesMatch?.[1]?.trim() || "—",
+              item.user,
+            ];
+          })
+        : [["—", "No movement history", "—", "—", "—", "—", "—"]],
+      theme: "grid",
+      styles: {
+        font: "NotoSans",
+        fontSize: 7,
+        cellPadding: 2,
+        overflow: "linebreak",
+      },
+      headStyles: {
+        font: "NotoSans",
+        fontStyle: "bold",
+        fontSize: 7,
+      },
+      columnStyles: {
+        0: { cellWidth: 32 },
+        1: { cellWidth: 27 },
+        2: { cellWidth: 27 },
+        3: { cellWidth: 35 },
+        4: { cellWidth: 35 },
+        5: { cellWidth: 65 },
+        6: { cellWidth: 35 },
+      },
+      didDrawPage: () => {
+        const pageCount = doc.getNumberOfPages();
+
+        doc.setFont("NotoSans", "normal");
+        doc.setFontSize(8);
+        doc.text(
+          `Page ${doc.getCurrentPageInfo().pageNumber} of ${pageCount}`,
+          pageWidth - 14,
+          doc.internal.pageSize.getHeight() - 8,
+          { align: "right" }
+        );
+      },
+    });
+
+    doc.save(`LabInventory_Lot_${viewLot.lotNumber}.pdf`);
+  };
+
 
   function getStatusLabel(status: LotStatus) {
     return status;
