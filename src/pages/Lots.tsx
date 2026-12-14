@@ -964,25 +964,36 @@ const [form, setForm] = useState<LotForm>(emptyForm);
 </div>
 
 
-            <div className="modal-actions">
-              <button
-                className="secondary-button"
-                onClick={() => setViewLot(null)}
-              >
-                Close
-              </button>
-                {isAdmin && (
-                <button
-                  className="primary-button"
-                  onClick={() => {
-                    setViewLot(null);
-                    openEditModal(viewLot);
-                  }}
-                >
-                  <Pencil size={14} /> Edit lot
-                </button>
-              )}
-            </div>
+            
+<div className="modal-actions">
+  <button
+    className="secondary-button"
+    onClick={exportLotPDF}
+    disabled={historyLoading}
+  >
+    <FileText size={14} /> Export PDF
+  </button>
+
+  <button
+    className="secondary-button"
+    onClick={() => setViewLot(null)}
+  >
+    Close
+  </button>
+
+  {isAdmin && (
+    <button
+      className="primary-button"
+      onClick={() => {
+        setViewLot(null);
+        openEditModal(viewLot);
+      }}
+    >
+      <Pencil size={14} /> Edit lot
+    </button>
+  )}
+</div>
+
           </div>
         </div>
       )}
