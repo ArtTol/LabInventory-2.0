@@ -1584,7 +1584,13 @@ font-weight: 400;
 }
 
 .lot-details-modal {
-  max-width: 560px;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .lot-details-grid {
