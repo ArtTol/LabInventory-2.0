@@ -5,7 +5,7 @@ import {
   CheckCircle2, AlertCircle, RotateCcw
 } from "lucide-react";
 import { api } from "../services/api";
-import MaterialSelect from "../components/MaterialSelect";
+
 
 type Material = {
   id: number;
@@ -234,15 +234,18 @@ function Receive() {
               <div className="receive-form-grid">
                 <label className="form-field full">
   Material *
-  <MaterialSelect
-    options={materials.map((material) => ({
-      value: material.name,
-      label: material.name,
-    }))}
+  <select
+    required
     value={form.material}
-    onChange={selectMaterial}
-    placeholder="Select material"
-  />
+    onChange={(e) => selectMaterial(e.target.value)}
+  >
+    <option value="">Select material</option>
+    {materials.map((material) => (
+      <option key={material.id} value={material.name}>
+        {material.name}
+      </option>
+    ))}
+  </select>
 </label>
 
                 <label className="form-field">

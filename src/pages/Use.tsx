@@ -9,7 +9,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { api } from "../services/api";
-import MaterialSelect from "../components/MaterialSelect";
+
 
 type MaterialApi = {
   id: number | string;
@@ -392,16 +392,20 @@ function Use() {
               <div className="use-form-grid">
                 <label className="use-field full">
   <span>Material *</span>
-  <MaterialSelect
-    options={materials.map((material) => ({
-      value: String(material.id),
-      label: material.name,
-    }))}
-    value={String(materialId)}
-    onChange={handleMaterialChange}
-    placeholder="Select material"
+  <select
+    value={materialId}
+    onChange={(event) => handleMaterialChange(event.target.value)}
     disabled={loading || submitting || materials.length === 0}
-  />
+  >
+    {materials.length === 0 && (
+      <option value="">No active materials</option>
+    )}
+    {materials.map((material) => (
+      <option key={material.id} value={material.id}>
+        {material.name}
+      </option>
+    ))}
+  </select>
 </label>
 
                 <label className="use-field full">
